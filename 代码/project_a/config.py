@@ -10,5 +10,5 @@ OUTPUT_DIR.mkdir(exist_ok=True)
 
 HISTORICAL_DAILY_PATH = OUTPUT_DIR / "historical_daily.csv"
 
-SIGNAL_START = "2025-01-01"
+SIGNAL_START = "2024-01-01"
 SIGNAL_END = "2025-10-17"

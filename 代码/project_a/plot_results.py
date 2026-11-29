@@ -25,17 +25,23 @@ def load_results():
         DATA_DIR / "group_returns.csv",
         index_col=0,
     )
-    return backtest, groups
+    robustness = pd.read_csv(
+        DATA_DIR / "robustness_comparison.csv",
+    )
+    return backtest, groups,robustness
 
 
-def plot_performance(backtest, groups):
-    """绘制累计收益和每月分组平均收益。"""
-    dates = pd.to_datetime(backtest["month"])
+def plot_performance(backtest, groups, robustness):
+    """绘制扣费后累计净值和分组平均收益。"""
+    dates = pd.to_datetime(robustness["month"])
+    start_month = robustness["month"].min()
+    end_month = robustness["month"].max()
 
-    q5_gross = (1 + backtest["gross_return"]).cumprod()
-    q5_net = (1 + backtest["net_return"]).cumprod()
-    benchmark = (
-        1 + backtest["benchmark_gross_return"]
+    q5_net = (1 + robustness["Q5_net"]).cumprod()
+    g3_net = (1 + robustness["G3_net"]).cumprod()
+    trim_net = (1 + robustness["trim_net"]).cumprod()
+    benchmark_net = (
+        1 + robustness["benchmark_net"]
     ).cumprod()
 
     fig, axes = plt.subplots(
@@ -44,16 +50,34 @@ def plot_performance(backtest, groups):
         figsize=(13, 5),
     )
 
-    axes[0].plot(dates, q5_gross, marker="o", label="Q5 扣费前")
-    axes[0].plot(dates, q5_net, marker="o", label="Q5 扣费后")
     axes[0].plot(
         dates,
-        benchmark,
+        q5_net,
+        marker="o",
+        label="五组 Q5（扣费后）",
+    )
+    axes[0].plot(
+        dates,
+        g3_net,
+        marker="s",
+        label="三组 G3（扣费后）",
+    )
+    axes[0].plot(
+        dates,
+        trim_net,
+        marker="^",
+        label="剔除极值 Q5（扣费后）",
+    )
+    axes[0].plot(
+        dates,
+        benchmark_net,
         marker="o",
         linestyle="--",
-        label="等权基准（未扣费）",
+        label="等权基准（扣费后）",
     )
-    axes[0].set_title("累计净值（2025-01 至 2025-08）")
+    axes[0].set_title(
+        f"累计净值（{start_month} 至 {end_month}）"
+    )
     axes[0].set_xlabel("月份")
     axes[0].set_ylabel("累计净值")
     axes[0].legend()
@@ -82,9 +106,8 @@ def plot_performance(backtest, groups):
 
 def main():
     """运行图表生成。"""
-    backtest, groups = load_results()
-    plot_performance(backtest, groups)
-
+    backtest, groups, robustness = load_results()
+    plot_performance(backtest, groups, robustness)
 
 if __name__ == "__main__":
     main()

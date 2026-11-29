@@ -1,7 +1,7 @@
 # 项目 A：动量与质量因子原型
 
 本目录使用当前沪深 300 成分股，构造 12-1 动量和 point-in-time ROE，
-完成横截面标准化、Q1–Q5 分组和初版收益统计。
+完成横截面标准化、Q1–Q5 分组、交易成本回测、因子有效性和稳健性检查。
 
 ## 数据依赖
 
@@ -25,6 +25,8 @@ python3 build_monthly_returns.py
 python3 build_factor_panel.py
 python3 build_roe_panel.py
 python3 run_backtest.py
+python3 calculate_factor_ic.py
+python3 robustness_check.py
 python3 plot_results.py
 ```
 
@@ -43,10 +45,15 @@ python3 plot_results.py
 | `build_roe_panel.py` | 按可用日匹配 ROE，生成标准化得分和五分组 |
 | `run_backtest.py` | 构造 Q5 等权组合，计算换手、交易成本和扣费后收益 |
 | `plot_results.py` | 生成累计净值和分组收益图 |
+| `calculate_factor_ic.py` | 计算月度 IC、Rank IC、ICIR 并保存汇总 |
+| `robustness_check.py` | 比较三分组、五分组和剔除因子极值后的结果 |
 
 ## 当前约束
 
 - 只有当前沪深 300 名单，存在幸存者偏差。
 - 历史行情覆盖 2023–2025 年，因子使用标准 12-1 动量。
-- 当前有 8 个有效因子收益截面，仍不能据此判断因子长期有效。
+- 正式收益区间为 2024-01 至 2025-08，共 20 个月，仍不能判断长期有效性。
+- Q5 与等权基准均已计入单边 15 bps 交易成本。
+- 动量仅有弱正向 IC，ROE 在样本内呈弱负相关，综合得分 IC 接近 0。
+- 三组、五组和剔除因子极值后的方向一致，但 2024 年跑输、2025 年跑赢。
 - 历史 PE/PB 和价值因子属于额外实验，不进入当前两因子 MVP。

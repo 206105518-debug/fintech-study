@@ -32,6 +32,28 @@ def build_target_weights(panel):
     )
     return q5
 
+def build_benchmark_weights(panel):
+    """给每月全部有效股票分配等权目标权重。"""
+    benchmark = panel[
+        ["month", "股票代码", "future_return"]
+    ].copy()
+    benchmark["target_weight"] = (
+        1
+        / benchmark.groupby("month")["股票代码"].transform("count")
+    )
+
+    assert not benchmark.duplicated(
+        ["month", "股票代码"]
+    ).any()
+    assert (
+        benchmark.groupby("month")["target_weight"]
+        .sum()
+        .round(10)
+        .eq(1)
+        .all()
+    )
+    return benchmark
+
 
 def run_backtest(q5, one_way_cost=ONE_WAY_COST):
     """模拟 Q5 组合并计算换手、成本和扣费后收益。"""
@@ -79,19 +101,30 @@ def run_backtest(q5, one_way_cost=ONE_WAY_COST):
     return pd.DataFrame(results)
 
 
-def add_benchmark(results, panel):
-    """加入未扣交易成本的股票池等权基准。"""
-    benchmark = (
-        panel.groupby("month")["future_return"]
-        .mean()
-        .rename("benchmark_gross_return")
-    )
+def add_benchmark(results, benchmark_results):
+    """加入按相同交易成本计算的股票池等权基准。"""
+    benchmark = benchmark_results[
+        [
+            "turnover",
+            "transaction_cost",
+            "gross_return",
+            "net_return",
+        ]
+    ].rename(columns={
+        "turnover": "benchmark_turnover",
+        "transaction_cost": "benchmark_transaction_cost",
+        "gross_return": "benchmark_gross_return",
+        "net_return": "benchmark_net_return",
+    })
+
     results = results.join(benchmark, on="month")
     results["excess_gross_vs_benchmark"] = (
-        results["gross_return"] - results["benchmark_gross_return"]
+        results["gross_return"]
+        - results["benchmark_gross_return"]
     )
-    results["excess_net_vs_gross_benchmark"] = (
-        results["net_return"] - results["benchmark_gross_return"]
+    results["excess_net_vs_benchmark"] = (
+        results["net_return"]
+        - results["benchmark_net_return"]
     )
     return results
 
@@ -99,11 +132,14 @@ def add_benchmark(results, panel):
 def main():
     """运行回测、打印结果并保存 CSV。"""
     panel = load_factor_panel()
+
     q5 = build_target_weights(panel)
-    results = add_benchmark(
-        run_backtest(q5).set_index("month"),
-        panel,
-    )
+    q5_results = run_backtest(q5).set_index("month")
+
+    benchmark = build_benchmark_weights(panel)
+    benchmark_results = run_backtest(benchmark).set_index("month")
+
+    results = add_benchmark(q5_results, benchmark_results)
 
     print("组合回测结果（%）：")
     print(
@@ -113,23 +149,36 @@ def main():
                 "transaction_cost",
                 "gross_return",
                 "net_return",
+                "benchmark_turnover",
+                "benchmark_transaction_cost",
                 "benchmark_gross_return",
+                "benchmark_net_return",
                 "excess_gross_vs_benchmark",
-                "excess_net_vs_gross_benchmark",
+                "excess_net_vs_benchmark",
             ]
         ].mul(100).round(4).to_string()
     )
 
     cumulative_gross = (1 + results["gross_return"]).prod() - 1
     cumulative_net = (1 + results["net_return"]).prod() - 1
-    cumulative_benchmark = (
+    cumulative_benchmark_gross = (
         1 + results["benchmark_gross_return"]
+    ).prod() - 1
+    cumulative_benchmark_net = (
+        1 + results["benchmark_net_return"]
     ).prod() - 1
 
     print("\n累计收益（%）：")
     print(f"Q5 扣费前：{cumulative_gross * 100:.2f}")
     print(f"Q5 扣费后：{cumulative_net * 100:.2f}")
-    print(f"等权基准未扣费：{cumulative_benchmark * 100:.2f}")
+    print(
+        "等权基准扣费前："
+        f"{cumulative_benchmark_gross * 100:.2f}"
+    )
+    print(
+        "等权基准扣费后："
+        f"{cumulative_benchmark_net * 100:.2f}"
+    )
 
     output_path = OUTPUT_DIR / "backtest_results.csv"
     results.reset_index().to_csv(
