@@ -8,13 +8,7 @@ from run_backtest import run_backtest
 
 from build_roe_panel import assign_quintiles
 
-
-def load_factor_panel():
-    """读取完整因子面板。"""
-    return pd.read_csv(
-        OUTPUT_DIR / "factor_panel.csv",
-        dtype={"股票代码": str},
-    )
+from data_loader import load_factor_panel
 
 
 def assign_three_groups(series):
@@ -24,6 +18,7 @@ def assign_three_groups(series):
         q=3,
         labels=["G1", "G2", "G3"],
     )
+
 
 def build_group_weights(panel, group_col, top_group):
     """给指定最高分组分配每月等权目标权重。"""
@@ -50,6 +45,19 @@ def build_group_weights(panel, group_col, top_group):
     )
     return weights
 
+
+def calculate_group_returns(panel, group_col):
+    """计算指定分组列的平均月度收益。"""
+    return (
+        panel.groupby(
+            ["month", group_col],
+            observed=True,
+        )["future_return"]
+        .mean()
+        .unstack()
+    )
+
+
 def remove_score_extremes(panel):
     """每月剔除综合得分上下各 1% 的股票。"""
     frames = []
@@ -64,6 +72,7 @@ def remove_score_extremes(panel):
 
     return pd.concat(frames, ignore_index=True)
 
+
 def main():
     """生成三分组并打印平均月度收益。"""
     panel = load_factor_panel()
@@ -71,13 +80,9 @@ def main():
         assign_three_groups
     )
 
-    group_returns = (
-        panel.groupby(
-            ["month", "group_3"],
-            observed=True,
-        )["future_return"]
-        .mean()
-        .unstack()
+    group_returns = calculate_group_returns(
+        panel,
+        "group_3",
     )
 
     print("三分组记录数：")
@@ -111,7 +116,10 @@ def main():
         "G3_net": g3_results["net_return"],
         "benchmark_net": base_results["benchmark_net_return"],
     })
-    comparison["G3_excess_net"] = comparison["G3_net"] - comparison["benchmark_net"]
+    comparison["G3_excess_net"] = (
+        comparison["G3_net"]
+        - comparison["benchmark_net"]
+    )
 
     print("\n5组 Q5 与 3组 G3 扣费后比较（%）：")
     print(
@@ -138,13 +146,9 @@ def main():
         .transform(assign_quintiles)
     )
 
-    trimmed_returns = (
-        trimmed.groupby(
-            ["month", "group_trim"],
-            observed=True,
-        )["future_return"]
-        .mean()
-        .unstack()
+    trimmed_returns = calculate_group_returns(
+        trimmed,
+        "group_trim",
     )
 
     print("\n剔除 score 上下 1% 后的分组均值（%）：")
@@ -162,11 +166,18 @@ def main():
         .to_string()
     )
 
-    trim_weights = build_group_weights(trimmed, group_col="group_trim", top_group="Q5")
+    trim_weights = build_group_weights(
+        trimmed,
+        group_col="group_trim",
+        top_group="Q5",
+    )
     trim_results = run_backtest(trim_weights).set_index("month")
 
     comparison["trim_net"] = trim_results["net_return"]
-    comparison["trim_excess_net"] = comparison["trim_net"] - comparison["benchmark_net"]
+    comparison["trim_excess_net"] = (
+        comparison["trim_net"]
+        - comparison["benchmark_net"]
+    )
     print("\n原 Q5、三组 G3、剔除极端值 Q5（%）：")
     print(
         comparison[
@@ -217,6 +228,7 @@ def main():
         encoding="utf-8-sig",
     )
     print("\n稳健性逐月比较已保存：", comparison_path)
+
 
 if __name__ == "__main__":
     main()

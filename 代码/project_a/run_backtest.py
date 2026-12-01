@@ -4,15 +4,9 @@ import pandas as pd
 
 from config import OUTPUT_DIR
 
+from data_loader import load_factor_panel
+
 ONE_WAY_COST = 0.0015
-
-
-def load_factor_panel():
-    """读取完整因子面板。"""
-    return pd.read_csv(
-        OUTPUT_DIR / "factor_panel.csv",
-        dtype={"股票代码": str},
-    )
 
 
 def build_target_weights(panel):
@@ -31,6 +25,7 @@ def build_target_weights(panel):
         .all()
     )
     return q5
+
 
 def build_benchmark_weights(panel):
     """给每月全部有效股票分配等权目标权重。"""
@@ -55,13 +50,13 @@ def build_benchmark_weights(panel):
     return benchmark
 
 
-def run_backtest(q5, one_way_cost=ONE_WAY_COST):
-    """模拟 Q5 组合并计算换手、成本和扣费后收益。"""
+def run_backtest(portfolio, one_way_cost=ONE_WAY_COST):
+    """模拟目标权重组合并计算换手、成本和扣费后收益。"""
     results = []
     previous_weights = None
 
-    for month in sorted(q5["month"].unique()):
-        current = q5[q5["month"] == month].set_index("股票代码")
+    for month in sorted(portfolio["month"].unique()):
+        current = portfolio[portfolio["month"] == month].set_index("股票代码")
         target_weights = current["target_weight"]
 
         if previous_weights is None:

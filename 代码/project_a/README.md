@@ -37,6 +37,7 @@ python3 plot_results.py
 | 文件 | 作用 |
 | --- | --- |
 | `config.py` | 统一输入、输出路径 |
+| `data_loader.py` | 读取项目 A 的完整因子面板 |
 | `fetch_historical_daily.py` | 下载项目 A 所需的长期历史日线 |
 | `build_trade_calendar.py` | 生成月末信号日、建仓日和平仓日 |
 | `build_monthly_returns.py` | 使用下一交易日开盘价计算持有期收益 |

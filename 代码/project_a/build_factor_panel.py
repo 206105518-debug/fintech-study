@@ -27,9 +27,17 @@ def build_momentum(daily):
         ).drop(columns=["日期"])
     )
 
-    price_wide=month_end_prices.pivot(index="month", columns="股票代码", values="收盘")
+    price_wide = month_end_prices.pivot(
+        index="month",
+        columns="股票代码",
+        values="收盘",
+    )
 
-    expected_months = pd.period_range(price_wide.index.min(), price_wide.index.max(), freq="M")
+    expected_months = pd.period_range(
+        price_wide.index.min(),
+        price_wide.index.max(),
+        freq="M",
+    )
     assert price_wide.index.equals(expected_months)
 
     momentum_wide = price_wide.shift(1) / price_wide.shift(12) - 1

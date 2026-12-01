@@ -19,8 +19,7 @@ plt.rcParams["axes.unicode_minus"] = False
 
 
 def load_results():
-    """读取回测结果和分组收益。"""
-    backtest = pd.read_csv(DATA_DIR / "backtest_results.csv")
+    """读取分组收益和稳健性结果。"""
     groups = pd.read_csv(
         DATA_DIR / "group_returns.csv",
         index_col=0,
@@ -28,10 +27,10 @@ def load_results():
     robustness = pd.read_csv(
         DATA_DIR / "robustness_comparison.csv",
     )
-    return backtest, groups,robustness
+    return groups, robustness
 
 
-def plot_performance(backtest, groups, robustness):
+def plot_performance(groups, robustness):
     """绘制扣费后累计净值和分组平均收益。"""
     dates = pd.to_datetime(robustness["month"])
     start_month = robustness["month"].min()
@@ -106,8 +105,8 @@ def plot_performance(backtest, groups, robustness):
 
 def main():
     """运行图表生成。"""
-    backtest, groups, robustness = load_results()
-    plot_performance(backtest, groups, robustness)
+    groups, robustness = load_results()
+    plot_performance(groups, robustness)
 
 if __name__ == "__main__":
     main()

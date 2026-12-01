@@ -4,6 +4,8 @@ import pandas as pd
 
 from config import OUTPUT_DIR
 
+from data_loader import load_factor_panel
+
 FACTOR_LABELS = {
     "momentum_z": "momentum",
     "ROE_z": "roe",
@@ -18,13 +20,6 @@ IC_COLUMNS = [
     "ic_score",
     "rank_ic_score",
 ]
-
-def load_factor_panel():
-    """读取完整因子面板。"""
-    return pd.read_csv(
-        OUTPUT_DIR / "factor_panel.csv",
-        dtype={"股票代码": str},
-    )
 
 
 def calculate_monthly_ic(panel):
@@ -41,7 +36,7 @@ def calculate_monthly_ic(panel):
             record[f"ic_{label}"] = group[factor_col].corr(
                 group["future_return"],
                 method="pearson",
-                )
+            )
             record[f"rank_ic_{label}"] = (
                 group[factor_col].rank()
                 .corr(
@@ -54,16 +49,20 @@ def calculate_monthly_ic(panel):
 
     return pd.DataFrame(records)
 
+
 def summarize_ic(monthly_ic):
     """汇总 IC 均值、标准差和未年化 ICIR。"""
-    summary = pd.DataFrame({
-        "mean_ic": monthly_ic[IC_COLUMNS].mean(),
-        "std_ic": monthly_ic[IC_COLUMNS].std(ddof=1),
-        "positive_rate": monthly_ic[IC_COLUMNS].gt(0).mean(),
-    })
+    summary = pd.DataFrame(
+        {
+            "mean_ic": monthly_ic[IC_COLUMNS].mean(),
+            "std_ic": monthly_ic[IC_COLUMNS].std(ddof=1),
+            "positive_rate": monthly_ic[IC_COLUMNS].gt(0).mean(),
+        }
+    )
     summary["icir"] = summary["mean_ic"] / summary["std_ic"]
     summary.index.name = "metric"
     return summary.reset_index()
+
 
 def main():
     """读取面板并计算月度 IC。"""
