@@ -16,6 +16,14 @@
 
 ## 运行顺序
 
+已有本地输入缓存时，可使用一条命令重建数据并验证结果：
+
+```bash
+python3 reproduce_results.py
+```
+
+从网络重新获取历史行情的完整顺序：
+
 ```bash
 cd 代码/project_a
 
@@ -45,6 +53,7 @@ python3 plot_results.py
 | `compare_momentum.py` | 比较 6-1 与 12-1 动量的覆盖和相关性 |
 | `build_roe_panel.py` | 按可用日匹配 ROE，生成标准化得分和五分组 |
 | `run_backtest.py` | 构造 Q5 等权组合，计算换手、交易成本和扣费后收益 |
+| `reproduce_results.py` | 从本地输入重建 9 张派生 CSV，并校验前后哈希 |
 | `plot_results.py` | 生成累计净值和分组收益图 |
 | `calculate_factor_ic.py` | 计算月度 IC、Rank IC、ICIR 并保存汇总 |
 | `robustness_check.py` | 比较三分组、五分组和剔除因子极值后的结果 |

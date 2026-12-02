@@ -73,6 +73,46 @@ def remove_score_extremes(panel):
     return pd.concat(frames, ignore_index=True)
 
 
+def summarize_returns_by_period(comparison):
+    """汇总 2024、2025 和全样本的扣费后累计收益。"""
+    data = comparison.copy()
+    if "month" not in data.columns:
+        data = data.reset_index()
+
+    data["year"] = data["month"].str.slice(0, 4)
+
+    periods = [
+        ("2024", data[data["year"] == "2024"]),
+        ("2025", data[data["year"] == "2025"]),
+        ("2024-2025", data),
+    ]
+
+    records = []
+    for period, group in periods:
+        record = {"period": period}
+
+        for column in [
+            "Q5_net",
+            "G3_net",
+            "trim_net",
+            "benchmark_net",
+        ]:
+            record[column] = (1 + group[column]).prod() - 1
+
+        record["Q5_diff"] = (
+            record["Q5_net"] - record["benchmark_net"]
+        )
+        record["G3_diff"] = (
+            record["G3_net"] - record["benchmark_net"]
+        )
+        record["trim_diff"] = (
+            record["trim_net"] - record["benchmark_net"]
+        )
+        records.append(record)
+
+    return pd.DataFrame(records)
+
+
 def main():
     """生成三分组并打印平均月度收益。"""
     panel = load_factor_panel()
@@ -228,6 +268,22 @@ def main():
         encoding="utf-8-sig",
     )
     print("\n稳健性逐月比较已保存：", comparison_path)
+
+    annual_summary = summarize_returns_by_period(comparison)
+    annual_path = OUTPUT_DIR / "robustness_annual_returns.csv"
+    annual_summary.to_csv(
+        annual_path,
+        index=False,
+        encoding="utf-8-sig",
+    )
+
+    print("\n稳健性年度汇总（%）：")
+    print(
+        (annual_summary.set_index("period") * 100)
+        .round(2)
+        .to_string()
+    )
+    print("稳健性年度汇总已保存：", annual_path)
 
 
 if __name__ == "__main__":
