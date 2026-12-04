@@ -20,6 +20,8 @@ CSV_OUTPUTS = [
     "factor_ic_summary.csv",
     "robustness_comparison.csv",
     "robustness_annual_returns.csv",
+    "factor_attribution_monthly.csv",
+    "factor_attribution_summary.csv",
 ]
 
 PIPELINE_SCRIPTS = [
@@ -28,6 +30,7 @@ PIPELINE_SCRIPTS = [
     "build_factor_panel.py",
     "build_roe_panel.py",
     "run_backtest.py",
+    "factor_attribution.py",
     "calculate_factor_ic.py",
     "robustness_check.py",
     "plot_results.py",

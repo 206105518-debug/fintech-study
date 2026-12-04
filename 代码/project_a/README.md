@@ -57,6 +57,7 @@ python3 plot_results.py
 | `plot_results.py` | 生成累计净值和分组收益图 |
 | `calculate_factor_ic.py` | 计算月度 IC、Rank IC、ICIR 并保存汇总 |
 | `robustness_check.py` | 比较三分组、五分组和剔除因子极值后的结果 |
+| `factor_attribution.py` | 比较单动量、单 ROE 和综合得分 Q5 的收益来源 |
 
 ## 当前约束
 
@@ -67,3 +68,4 @@ python3 plot_results.py
 - 动量仅有弱正向 IC，ROE 在样本内呈弱负相关，综合得分 IC 接近 0。
 - 三组、五组和剔除因子极值后的方向一致，但 2024 年跑输、2025 年跑赢。
 - 历史 PE/PB 和价值因子属于额外实验，不进入当前两因子 MVP。
+- 单因子归因中，单动量 Q5 表现最强，单 ROE Q5 在样本内跑输基准。
